@@ -1,0 +1,20 @@
+{
+  "name": "market-transmission-globe",
+  "version": "1.0.0",
+  "description": "全球市场传导地球：宏观事件 → 渠道 → 市场 → 板块 → 个股 的模拟推演（预设模型，非实时行情）",
+  "scripts": {
+    "land": "node tools/build-land.mjs",
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.1.0",
+    "three": "^0.170.0"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全球市场传导地球 · 模拟推演</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="globe" aria-label="可旋转缩放的三维地球"></canvas>
+  <div id="vignette"></div>
+  <div id="labels"></div>
+  <div id="grain"></div>
+
+  <header class="panel" id="topbar">
+    <div class="input-row">
+      <div class="brand"><span class="brand-mark"></span><div class="brand-title">全球市场传导地球</div></div>
+      <input id="nl-input" type="text" placeholder="用一句话描述事件，例如：美联储降息 25 个基点" autocomplete="off" spellcheck="false" aria-label="事件描述">
+      <button id="btn-parse" class="btn">识别</button>
+      <button id="btn-run" class="btn btn-primary" disabled>运行情景</button>
+    </div>
+    <div id="parse-card" class="parse-card hidden"></div>
+    <div id="suggestions" class="chips"></div>
+  </header>
+
+  <aside class="panel" id="left">
+    <div class="panel-title">事件情景</div>
+    <div id="presets" class="presets"></div>
+    <div class="panel-title mt">模型说明 <button id="btn-params" class="btn btn-xs">参数表</button></div>
+    <div class="model-note">
+      <p>全部金融响应由<strong>预设、公开、可解释</strong>的规则模型生成，不接入任何实时行情。</p>
+      <ol>
+        <li>渠道强度 = 方向 × 幅度 ÷ 基准幅度 × 冲击强度</li>
+        <li>敏感度 = (市场基础敞口 + 板块倾斜 + 区域加成) × 个股弹性 + 个股倾斜</li>
+        <li>个股变化 = Σ 渠道强度 × 敏感度</li>
+        <li>板块变化 = Σ 个股权重 × 个股变化</li>
+        <li>指数变化 = Σ 板块权重 × 板块变化</li>
+        <li>到达时间 = 起点延迟 + 渠道次序 + 距离 ÷ 传播速度</li>
+      </ol>
+      <p class="dim">模型不含二轮反馈、市场微观结构与汇率定价；板块与个股为<strong>代表性成分</strong>，非完整指数成分。</p>
+      <p class="dim">地理底图：Natural Earth 1:50m Land（公有领域）。</p>
+    </div>
+    <div class="panel-title mt">图例 <span class="meta">点击渠道可单独查看</span></div>
+    <div id="legend" class="legend"></div>
+  </aside>
+
+  <aside class="panel" id="right">
+    <div class="right-head">
+      <div class="panel-title">市场列表 <span id="list-meta" class="meta">14 个金融中心</span></div>
+      <span class="badge-sim" title="全部数值由预设模型生成，不接入实时行情">模拟结果 · 非实时行情</span>
+    </div>
+    <div class="right-tools">
+      <div class="seg seg-sm" id="sort" role="group" aria-label="排序方式">
+        <button data-v="arr" class="on">到达顺序</button>
+        <button data-v="abs">变化幅度</button>
+      </div>
+      <label class="cmp" title="显示上一次运行的结果以供对比"><input type="checkbox" id="cmp"> 对比上次</label>
+    </div>
+    <div id="market-list" class="market-list" role="list"></div>
+    <div class="right-head detail-head">
+      <div class="panel-title">下钻详情</div>
+      <div id="crumb" class="crumb"></div>
+    </div>
+    <div id="detail" class="detail"></div>
+  </aside>
+
+  <footer class="panel" id="bottom">
+    <div class="ctrl-group">
+      <button id="btn-play" class="btn btn-icon" title="播放 / 暂停（空格）" aria-label="播放或暂停">▶</button>
+      <button id="btn-replay" class="btn btn-icon" title="回放（R）" aria-label="回放">↺</button>
+      <div class="seg" id="speed" role="group" aria-label="播放速度" title="播放速度">
+        <button data-v="0.5">0.5×</button><button data-v="1" class="on">1×</button><button data-v="2">2×</button>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-top">
+        <span id="phase" class="phase">选择情景后运行</span>
+        <span id="time" class="time">0.0s / 0.0s</span>
+      </div>
+      <div class="progress-track">
+        <div id="ticks" class="ticks"></div>
+        <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="播放进度">
+      </div>
+    </div>
+    <div class="strength">
+      <label for="strength">冲击强度</label>
+      <input id="strength" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="冲击强度">
+      <span id="strength-val" class="mono">×1.00</span>
+    </div>
+    <div class="ctrl-group">
+      <button id="btn-view" class="btn btn-sm" title="重置视角">视角</button>
+      <button id="btn-shot" class="btn btn-sm" title="导出截图 PNG">截图</button>
+      <button id="btn-clear" class="btn btn-sm" title="清除情景">清除</button>
+    </div>
+  </footer>
+
+  <div id="far" class="far"></div>
+  <div id="tooltip" class="tooltip hidden"></div>
+  <div id="hint" class="hint">选择左侧预设情景，或在上方输入一句话 · 拖动旋转、滚轮缩放、点击节点下钻</div>
+  <button id="btn-left-toggle" class="btn btn-ghost">情景</button>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="模型参数表">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">模型参数表 <span class="dim">预设示意值，可据此复算页面上的全部模拟结果</span></div>
+        <button id="btn-modal-close" class="btn btn-icon" aria-label="关闭">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+</div>
+<script src="./assets/app.js"></script>
+</body>
+</html>
